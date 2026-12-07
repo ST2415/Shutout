@@ -36,58 +36,75 @@ else {
 
 
 
-// ตั้งค่าเริ่มต้นว่าตอนนี้เปิดกล่องผู้เล่นและโค้ชไปกี่คนแล้ว
-let playerCount = 1;
-let coachCount = 0;
-// กำหนดเพดานสูงสุด (รวมตัวจริงและสำรอง)
-const max_player = 7; 
+let playerCount = 1;    // ตัวจริงเริ่มต้น 1 คน (หัวหน้าทีม)
+let subPlayerCount = 0; // ตัวสำรองเริ่มต้น 0 คน
+let coachCount = 0;     // 👈 เพิ่มตัวแปรนี้ที่ขาดไป (โค้ชเริ่มต้น 0 คน)
+
+const max_main_player = 4;
+const max_sub_player = 2;
 const max_coach = 2;
 
-// ฟังก์ชันสำหรับเปิดกล่องผู้เล่นที่ซ่อนอยู่
+// 1. ฟังก์ชันสำหรับปุ่ม "+ เพิ่มสมาชิก" (ตัวจริง)
 function addPlayer() {
-    // เช็กเงื่อนไขว่าเกินโควต้าหรือยัง
-    if (playerCount >= max_player) {
-        alert("สามารถเพิ่มสมาชิกรวมตัวสำรองได้สูงสุด " + max_player + " คน");
-        return;
-    }
+    if (playerCount >= max_main_player) return;
 
     playerCount++;
+    createPlayerCard("สมาชิกคนที่ " + playerCount, "player", playerCount);
 
+    // ✨ จุดสำคัญ: เมื่อตัวจริงครบ 4 คนแล้ว -> ซ่อนปุ่มตัวจริง และเปิดปุ่มตัวสำรองขึ้นมาแทน
+    if (playerCount >= max_main_player) {
+        const btnAddMember = document.getElementById("btn-add-member");
+        const btnAddSub = document.getElementById("btn-add-sub");
+        
+        if (btnAddMember) btnAddMember.style.display = "none"; // ซ่อนปุ่ม "+ เพิ่มสมาชิก"
+        if (btnAddSub) btnAddSub.style.display = "flex";      // เปิดปุ่ม "+ เพิ่มผู้เล่นสำรอง"
+    }
+}
+
+// 2. ฟังก์ชันสำหรับปุ่ม "+ เพิ่มผู้เล่นสำรอง"
+function addSubPlayer() {
+    if (subPlayerCount >= max_sub_player) return;
+
+    subPlayerCount++;
+    createPlayerCard("ผู้เล่นสำรองคนที่ " + subPlayerCount, "sub-player", subPlayerCount);
+
+    // เมื่อเพิ่มสำรองครบ 2 คน (รวม 6 คน) -> ซ่อนกล่องปุ่มกดเส้นประทั้งหมด
+    if (subPlayerCount >= max_sub_player) {
+        const addBox = document.getElementById("player-add-box");
+        if (addBox) addBox.style.display = "none";
+    }
+}
+
+// 3. ฟังก์ชันกลางสำหรับสร้างการ์ดและลบ empty-box
+function createPlayerCard(titleText, prefix, index) {
     const playerContainer = document.getElementById("player-box");
     const addBox = document.getElementById("player-add-box");
+    const emptyBox = playerContainer.querySelector(".empty-box");
 
-    // ก๊อปปี้กล่องสมาชิกคนที่ 1
     const originalBox = document.getElementById("player-form-box");
-    const newBox = originalBox.cloneNode(true); 
+    const newBox = originalBox.cloneNode(true);
+    newBox.id = prefix + "-form-box-" + index;
 
-    // เปลี่ยน player ID ใหม่
-    newBox.id = "player-form-box-" + playerCount;
+    const titleEl = newBox.querySelector(".highlight-title");
+    titleEl.innerText = titleText;
 
-    // เปลี่ยนตัวเลขหัวกล่อง
-    newBox.querySelector(".highlight-title").innerText = "สมาชิกคนที่ " + playerCount;
-    
-    // ✨ พระเอกอยู่ตรงนี้: วิ่งหากล่อง input-container ย่อยๆ ในการ์ด
     const inputContainers = newBox.querySelectorAll(".input-container");
     inputContainers.forEach(container => {
         const label = container.querySelector("label");
         const input = container.querySelector("input");
 
         if (label && input) {
-            // นำ id เดิมจากแม่พิมพ์ (เช่น player-name) มาต่อด้วยเลขคนที่ (เช่น -2)
-            const newId = input.id + "-" + playerCount; 
-            
-            label.setAttribute("for", newId); // แก้ for ของ label ให้ตรง
-            input.setAttribute("id", newId);  // แก้ id ของ input ให้ตรง
-            input.setAttribute("name", newId); // แก้ name ด้วยเลย
-            input.value = ""; // ล้างค่าที่ค้างอยู่
+            const newId = prefix + "-" + input.id + "-" + index;
+            label.setAttribute("for", newId);
+            input.setAttribute("id", newId);
+            input.setAttribute("name", newId);
+            input.value = "";
         }
     });
 
-    // แทรกกล่องใหม่เข้าไปก่อนหน้ากล่องปุ่มกด
     playerContainer.insertBefore(newBox, addBox);
-
-    if (playerCount >= max_player) {
-        addBox.style.display = "none"; 
+    if (emptyBox) {
+        emptyBox.remove();
     }
 }
 
